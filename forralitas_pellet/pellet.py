@@ -22,7 +22,7 @@ MARRON = (88, 50, 22)
 PAPEL = (252, 249, 242)
 
 GUION = [
-    ("llego", "¡Llegó pellet de trigo!", "*¡Llegó* *pellet* | de *trigo!*"),
+    ("llego", "¡Llegó pélet de trigo!", "*¡Llegó* *pellet* | de *trigo!*"),
     ("calidad", "De primera calidad.", "De *primera* *calidad.*"),
     ("visita", "¿Qué esperás para venir a visitarnos?", "¿Qué *esperás* | para venir a *visitarnos?*"),
     ("precio", "Y aprovechá los mejores productos al mejor precio.",
