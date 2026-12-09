@@ -1214,9 +1214,11 @@ def armar():
     # ---- video
     t_logo = CORTE + T_FIN - 1.0                     # donde empieza el fundido hacia el logo original
     orig_logo = MUSICA_DESDE + (t_logo - t_flash)    # mismo instante del original (queda en sincronía con la música)
-    fc = (f"[0:v]trim=0:{CORTE},setpts=PTS-STARTPTS,fade=t=out:st={CORTE - 0.3}:d=0.3[a];"
-          f"[1:v]setpts=PTS-STARTPTS[b];"
-          f"[0:v]trim=start={orig_logo},setpts=PTS-STARTPTS[c];"
+    norm = f"fps={FPS},scale={W}:{H},setsar=1,format=yuv420p,settb=AVTB"
+    fc = (f"[0:v]{norm},split[o1][o2];"
+          f"[o1]trim=0:{CORTE},setpts=PTS-STARTPTS,fade=t=out:st={CORTE - 0.3}:d=0.3[a];"
+          f"[1:v]{norm},setpts=PTS-STARTPTS[b];"
+          f"[o2]trim=start={orig_logo},setpts=PTS-STARTPTS[c];"
           f"[a][b]concat=n=2:v=1:a=0[ab];"
           f"[ab][c]xfade=transition=fade:duration=1.0:offset={t_logo},format=yuv420p[v]")
     os.makedirs(os.path.join(AQUI, "final"), exist_ok=True)
