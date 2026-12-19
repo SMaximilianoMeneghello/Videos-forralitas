@@ -21,9 +21,9 @@ TRAMOS = {
     "camion": ("WA0044", 42.2, 4.6),      # camión cargado entrando al galpón
     "pila": ("WA0044", 19.8, 4.2),        # la estiba con los muchachos arriba
     "fondo": ("WA0044", 0.0, 3.2),        # fondo para la comparación
-    "cal1": ("142659", 0.0, 3.9),         # primera calidad
-    "cal2": ("142721", 0.2, 5.9),         # segunda calidad
-    "cal3": ("142733", 0.3, 7.6),         # tercera calidad
+    "cal1": ("142733", 0.3, 7.6),         # primera calidad ($6.000)
+    "cal2": ("142721", 0.2, 5.9),         # segunda calidad ($5.500)
+    "cal3": ("142659", 0.0, 3.9),         # tercera calidad ($4.500)
 }
 
 

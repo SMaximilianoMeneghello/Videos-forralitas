@@ -36,14 +36,14 @@ KRAFT = (196, 158, 108)
 CREMA = (244, 234, 212)
 
 PAUSA_CAL = 3.1          # después de decir cada precio: tiempo para mirar bien la alfa
-CALIDADES = [("PRIMERA", "$4.500"), ("SEGUNDA", "$5.500"), ("TERCERA", "$6.000")]
+CALIDADES = [("PRIMERA", "$6.000"), ("SEGUNDA", "$5.500"), ("TERCERA", "$4.500")]
 GUION = [
     ("intro", "¡Llegó alfa verde, y de otras calidades, a Forrajería Forralitas!", "_ _ _ _ _ _ _ _ _ _"),
     ("fardos", "Fardos recién llegados, para que elijas la que más te convenga.",
      "*Fardos* recién *llegados,* | para que *elijas* | la que más te *convenga.*"),
-    ("cal1", "Primera calidad, a cuatro mil quinientos pesos.", "_ _ _ _ _ _ _"),
+    ("cal1", "Primera calidad, a seis mil pesos.", "_ _ _ _ _ _"),
     ("cal2", "Segunda calidad, a cinco mil quinientos pesos.", "_ _ _ _ _ _ _"),
-    ("cal3", "Y tercera calidad, a seis mil pesos.", "_ _ _ _ _ _ _"),
+    ("cal3", "Y tercera calidad, a cuatro mil quinientos pesos.", "_ _ _ _ _ _ _ _"),
     ("venta", "Vendemos por mayor y por menor, con envío a domicilio según la zona.", "_ _ _ _ _ _ _ _ _ _ _ _ _"),
     ("fin", "Estamos en Ruta trescientos cinco, kilómetro siete y medio, Las Talitas. ¡Te esperamos!",
      "Estamos en *Ruta* *305,* | *km* *7,5,* _ _ _ | *Las* *Talitas.* | *¡Te* *esperamos!*"),
