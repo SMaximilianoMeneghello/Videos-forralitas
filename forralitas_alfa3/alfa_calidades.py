@@ -35,15 +35,15 @@ TINTA_MARRON = (74, 48, 26)
 KRAFT = (196, 158, 108)
 CREMA = (244, 234, 212)
 
-PAUSA_CAL = 3.1          # después de decir cada precio: tiempo para mirar bien la alfa
-CALIDADES = [("PRIMERA", "$6.000"), ("SEGUNDA", "$5.500"), ("TERCERA", "$4.500")]
+PRECIOS = ["$4.500", "$5.500", "$6.000"]
+PALABRA_PRECIO = (6, 9, 13)     # "cuatro", "cinco", "seis" dentro de la frase de los precios
+DUR_ALFA = (3.9, 3.9, 4.3)      # cuánto se ve cada alfa (la etiqueta se va al terminar la frase)
 GUION = [
     ("intro", "¡Llegó alfa verde, y de otras calidades, a Forrajería Forralitas!", "_ _ _ _ _ _ _ _ _ _"),
     ("fardos", "Fardos recién llegados, para que elijas la que más te convenga.",
      "*Fardos* recién *llegados,* | para que *elijas* | la que más te *convenga.*"),
-    ("cal1", "Primera calidad, a seis mil pesos.", "_ _ _ _ _ _"),
-    ("cal2", "Segunda calidad, a cinco mil quinientos pesos.", "_ _ _ _ _ _ _"),
-    ("cal3", "Y tercera calidad, a cuatro mil quinientos pesos.", "_ _ _ _ _ _ _ _"),
+    ("precios", "Llegaron de diferentes calidades: tenemos desde cuatro mil quinientos, cinco mil quinientos y seis "
+                "mil pesos.", " ".join(["_"] * 16)),
     ("venta", "Vendemos por mayor y por menor, con envío a domicilio según la zona.", "_ _ _ _ _ _ _ _ _ _ _ _ _"),
     ("fin", "Estamos en Ruta trescientos cinco, kilómetro siete y medio, Las Talitas. ¡Te esperamos!",
      "Estamos en *Ruta* *305,* | *km* *7,5,* _ _ _ | *Las* *Talitas.* | *¡Te* *esperamos!*"),
@@ -189,18 +189,29 @@ def etiqueta(w, h, contenido, ojales):
     return spr * fac[..., None]
 
 
-def etiqueta_calidad(i, escala=1.0, seed=0):
-    nombre, precio = CALIDADES[i]
-    w, h = int(600 * escala), int(860 * escala)
+def etiqueta_precio(i, escala=1.0, seed=0):
+    """Etiqueta chica: ALFA + precio."""
+    w, h = int(600 * escala), int(640 * escala)
     k = escala
-    c = [
-        (tinta(T("ALFA", ANTON, int(64 * k), TINTA_MARRON, esp=int(10 * k)), seed + 1), w / 2, h * 0.27),
-        (tinta(T(nombre, SLAB, int(92 * k), TINTA_VERDE), seed + 2), w / 2, h * 0.39),
-        (tinta(T("CALIDAD", SLAB, int(92 * k), TINTA_VERDE), seed + 3), w / 2, h * 0.50),
+    c = [(tinta(T("ALFA", SLAB, int(96 * k), TINTA_VERDE), seed + 1), w / 2, h * 0.36)]
+    p = sello([(PRECIOS[i], ANTON, int(150 * k))], TINTA_ROJA, seed + 4, pad=(int(34 * k), int(26 * k)), ang=-5)
+    c.append((p, w / 2, h * 0.68))
+    return etiqueta(w, h, c, [(w / 2, h * 0.11)]), (w / 2, h * 0.11)
+
+
+def etiquetas_lista(seed=0):
+    """Etiqueta grande "DIFERENTES CALIDADES" con 0, 1, 2 y 3 precios sellados."""
+    w, h = 600, 1000
+    fijo = [
+        (tinta(T("ALFA", ANTON, 58, TINTA_MARRON, esp=10), seed + 1), w / 2, h * 0.17),
+        (tinta(T("DIFERENTES", SLAB, base.ajustar("DIFERENTES", SLAB, 78, 500), TINTA_VERDE), seed + 2), w / 2, h * 0.255),
+        (tinta(T("CALIDADES", SLAB, base.ajustar("CALIDADES", SLAB, 78, 500), TINTA_VERDE), seed + 3), w / 2, h * 0.335),
+        (tinta(T("TENEMOS DESDE", MONT, 38, TINTA_MARRON, esp=3), seed + 4), w / 2, h * 0.42),
     ]
-    p = sello([(precio, ANTON, int(150 * k))], TINTA_ROJA, seed + 4, pad=(int(34 * k), int(26 * k)), ang=-5)
-    c.append((p, w / 2, h * 0.74))
-    return etiqueta(w, h, c, [(w / 2, h * 0.095)]), (w / 2, h * 0.095)
+    sellos_ = [(sello([(p, ANTON, 118)], TINTA_ROJA, seed + 10 + j, pad=(30, 18), ang=a), w / 2, h * y)
+               for j, (p, a, y) in enumerate(zip(PRECIOS, (-4, 3, -3), (0.54, 0.69, 0.84)))]
+    ojal = (w / 2, h * 0.07)
+    return [etiqueta(w, h, fijo + sellos_[:n], [ojal]) for n in range(4)], ojal
 
 
 # ================================================================== dibujo sobre el cuadro
@@ -287,10 +298,13 @@ class Video:
     def __init__(self):
         g = self.guion = base.Guion(GUION)
         t = 0.45
-        for k, pausa in (("intro", 0.35), ("fardos", 0.55), ("cal1", PAUSA_CAL), ("cal2", PAUSA_CAL), ("cal3", PAUSA_CAL),
-                         ("venta", 0.6), ("fin", 0)):
+        for k, pausa in (("intro", 0.35), ("fardos", 0.55), ("precios", None), ("venta", 0.6), ("fin", 0)):
             g[k]["t0"] = t
-            t = g.fin(k) + pausa
+            if pausa is None:      # después de los precios: las alfas se ven solas un rato
+                t = g[k]["t0"] - 0.35 + sum(DUR_ALFA) + 0.4
+                assert t > g.fin(k) + 1.0
+            else:
+                t = g.fin(k) + pausa
         self.dur = g.fin("fin") + 4.6
         self.subs = SoloAlgunos(g, ["fardos"])
         self.cache_subs = {}
@@ -300,9 +314,9 @@ class Video:
             (0.0, "pared"),
             (g["fardos"]["t0"] - 0.30, "camion"),
             (g.palabra("fardos", 3) - 0.10, "pila"),
-            (g["cal1"]["t0"] - 0.35, "cal1"),
-            (g["cal2"]["t0"] - 0.35, "cal2"),
-            (g["cal3"]["t0"] - 0.35, "cal3"),
+            (g["precios"]["t0"] - 0.35, "cal3"),                                   # la de $4.500
+            (g["precios"]["t0"] - 0.35 + DUR_ALFA[0], "cal2"),                     # la de $5.500
+            (g["precios"]["t0"] - 0.35 + DUR_ALFA[0] + DUR_ALFA[1], "cal1"),       # la de $6.000
             (g["venta"]["t0"] - 0.40, "tres"),
             (g["fin"]["t0"] - 0.40, "cierre"),
         ]
@@ -315,8 +329,8 @@ class Video:
             (tinta(T("ALFA VERDE!", ANTON, 180, TINTA_VERDE), 12), 450, 318),
             (tinta(T("Y DE OTRAS CALIDADES", MONT, 46, TINTA_MARRON, esp=3), 13), 450, 452),
         ], [(108, 66), (792, 66)])
-        self.tags = [etiqueta_calidad(i, 1.0, 40 + 10 * i) for i in range(3)]
-        self.mini = [etiqueta_calidad(i, 0.52, 80 + 10 * i) for i in range(3)]
+        self.lista, self.ojal_lista = etiquetas_lista(40)
+        self.mini = [etiqueta_precio(i, 0.52, 80 + 10 * i) for i in range(3)]
         self.sellos_venta = [
             rotar(sello([("POR MAYOR", ANTON, 110), ("Y MENOR", ANTON, 110)], TINTA_VERDE, 31, papel=True), -4),
             rotar(sello([("ENVÍO A DOMICILIO", ANTON, 84), ("SEGÚN LA ZONA", ANTON, 64)], TINTA_ROJA, 32,
@@ -368,25 +382,31 @@ class Video:
                 top = yb + 380
                 cx, cy = 540 + 520 * math.sin(th), top + 520 * math.cos(th)
                 blit(f, self.sello_nueva, cx, cy, alpha=clamp01(q * 4), escala=esc)
-        elif nombre in ("cal1", "cal2", "cal3"):
-            k = int(nombre[-1]) - 1
-            spr, ojal = self.tags[k]
-            q = prog(tl, 0.05, 0.5)
-            piv_y = -1150 + 1110 * e_back(q, 1.2)
-            piv_y -= 1100 * e_inout(prog(tl, dur - 0.32, 0.3))
-            # cuando termina de decir el precio, la etiqueta se achica y se corre a la esquina: se ve la alfa
-            t_mov = g.fin(nombre) - ini + 0.15
-            m = e_inout(prog(tl, t_mov, 0.65))
-            signo = 1 if k != 1 else -1
-            ang = signo * pendulo(tl, 16.0, 1.3, 1.5) + signo * 9.0 * math.sin(math.pi * m) * (1 - m * 0.4)
-            ang += signo * pendulo(max(tl - t_mov - 0.65, 0), 5.0, 0.9, 1.1) * (tl > t_mov + 0.65)
-            px = 540 + (868 - 540) * m
-            colgar(f, spr, ojal, (px, piv_y), 300 - 205 * m, ang, escala=1.0 - 0.6 * m)
         elif nombre == "tres":
             self.pantalla_tres(f, tl, dur)
         elif nombre == "cierre":
             f = self.pantalla_cierre(f, tl)
         return f
+
+    def etiqueta_precios(self, f, t):
+        """Mientras se dicen los precios: etiqueta "DIFERENTES CALIDADES" que se va sellando; después se va."""
+        g = self.guion
+        t0 = self.planos[3][0]
+        t_sale = g.fin("precios") + 0.35
+        if not (t0 <= t < t_sale + 0.4):
+            return
+        tl = t - t0
+        q = prog(tl, 0.1, 0.5)
+        piv_y = -1150 + 1110 * e_back(q, 1.2) - 1150 * e_inout(prog(t, t_sale, 0.38))
+        ang = pendulo(tl, 13.0, 1.3, 1.5)
+        n = 0
+        for j, w in enumerate(PALABRA_PRECIO):
+            ts = g.palabra("precios", w) - 0.04
+            if t >= ts:
+                n = j + 1
+                ang += 3.5 * math.exp(-(t - ts) * 3.5) * math.sin((t - ts) * 9) * (1 if j % 2 else -1)
+        spr, ojal = self.lista[n], self.ojal_lista
+        colgar(f, spr, ojal, (540, piv_y), 200, ang, escala=0.8)
 
     def cartel_colgado(self, f, yb, ang):
         spr = self.cartel
@@ -459,8 +479,9 @@ class Video:
             lienzo = np.concatenate([ant, f], axis=1)[:, W - dx:2 * W - dx]
             k = int(90 * math.sin(math.pi * p)) + 1
             f = cv2.blur(lienzo, (k, 1)) if k > 2 else lienzo
-        # golpe del sello: sacudida
         g = self.guion
+        self.etiqueta_precios(f, t)
+        # golpe del sello: sacudida
         for ts in (g.palabra("intro", 6) + 0.11, g.palabra("venta", 2) + 0.12, g.palabra("venta", 7) + 0.12):
             if 0 <= t - ts < 0.22:
                 a = (1 - (t - ts) / 0.22) * 10
@@ -477,6 +498,7 @@ class Video:
         s += [(g.palabra("intro", 6) + 0.09, "golpe"), (g.palabra("venta", 2) + 0.1, "golpe"),
               (g.palabra("venta", 7) + 0.1, "golpe"), (0.45, "whoosh")]
         s += [(self.planos[6][0] + 0.15 + 0.22 * k, "pop") for k in range(3)]
+        s += [(g.palabra("precios", w) - 0.04, "pop") for w in PALABRA_PRECIO]
         return s
 
 
