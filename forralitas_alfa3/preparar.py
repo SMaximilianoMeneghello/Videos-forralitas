@@ -1,4 +1,5 @@
-"""Extrae los tramos elegidos de los videos de la alfa a cuadros 1080x1920 (sin filtro de color: verde natural).
+"""Extrae los tramos elegidos de los videos de la alfa a cuadros 1080x1920 y les aplica la corrección de verde
+(verde.py): la misma en las tres calidades para que se sigan diferenciando; un poco más suave en el resto.
 
 python preparar.py <carpeta con los videos subidos>
 """
@@ -6,6 +7,10 @@ import glob
 import os
 import subprocess
 import sys
+
+import cv2
+
+from verde import verde
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DEST = os.path.join(AQUI, "material", "cuadros")
@@ -31,6 +36,11 @@ def main(origen):
                   "hqdn3d=1.5:1.5:3:3,unsharp=5:5:0.45")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t0), "-t", str(dur), "-i", src, "-vf", filtro,
                         "-q:v", "2", os.path.join(d, "%04d.jpg")], check=True)
+        fuerza = 1.0 if nombre.startswith("cal") else 0.75
+        for a in sorted(os.listdir(d)):
+            p = os.path.join(d, a)
+            im = cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)
+            cv2.imwrite(p, cv2.cvtColor(verde(im, fuerza), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
         print(nombre, len(os.listdir(d)), "cuadros")
 
 

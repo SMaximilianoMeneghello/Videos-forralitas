@@ -35,6 +35,7 @@ TINTA_MARRON = (74, 48, 26)
 KRAFT = (196, 158, 108)
 CREMA = (244, 234, 212)
 
+PAUSA_CAL = 3.1          # después de decir cada precio: tiempo para mirar bien la alfa
 CALIDADES = [("PRIMERA", "$4.500"), ("SEGUNDA", "$5.500"), ("TERCERA", "$6.000")]
 GUION = [
     ("intro", "¡Llegó alfa verde, y de otras calidades, a Forrajería Forralitas!", "_ _ _ _ _ _ _ _ _ _"),
@@ -245,11 +246,11 @@ def hilo(f, a, b, grosor=7):
     cv2.line(f, (pa[0] - 1, pa[1]), (pb[0] - 1, pb[1]), (236, 214, 156), 1, cv2.LINE_AA)
 
 
-def colgar(f, spr, ojal, pivote, largo, ang, alpha=1.0):
+def colgar(f, spr, ojal, pivote, largo, ang, alpha=1.0, escala=1.0):
     """Etiqueta colgando de un hilo que baja desde 'pivote': péndulo con ángulo ang (grados)."""
     th = math.radians(ang)
     p = (pivote[0] + largo * math.sin(th), pivote[1] + largo * math.cos(th))
-    pegar_girado(f, spr, ojal, p, ang, alpha=alpha, sombra_op=0.45)
+    pegar_girado(f, spr, ojal, p, ang, escala=escala, alpha=alpha, sombra_op=0.45)
     hilo(f, pivote, p)
     return p
 
@@ -286,7 +287,7 @@ class Video:
     def __init__(self):
         g = self.guion = base.Guion(GUION)
         t = 0.45
-        for k, pausa in (("intro", 0.35), ("fardos", 0.55), ("cal1", 1.05), ("cal2", 1.05), ("cal3", 1.1),
+        for k, pausa in (("intro", 0.35), ("fardos", 0.55), ("cal1", PAUSA_CAL), ("cal2", PAUSA_CAL), ("cal3", PAUSA_CAL),
                          ("venta", 0.6), ("fin", 0)):
             g[k]["t0"] = t
             t = g.fin(k) + pausa
@@ -373,8 +374,14 @@ class Video:
             q = prog(tl, 0.05, 0.5)
             piv_y = -1150 + 1110 * e_back(q, 1.2)
             piv_y -= 1100 * e_inout(prog(tl, dur - 0.32, 0.3))
-            ang = pendulo(tl, 16.0, 1.3, 1.5) if k != 1 else -pendulo(tl, 16.0, 1.3, 1.5)
-            colgar(f, spr, ojal, (540, piv_y), 300, ang)
+            # cuando termina de decir el precio, la etiqueta se achica y se corre a la esquina: se ve la alfa
+            t_mov = g.fin(nombre) - ini + 0.15
+            m = e_inout(prog(tl, t_mov, 0.65))
+            signo = 1 if k != 1 else -1
+            ang = signo * pendulo(tl, 16.0, 1.3, 1.5) + signo * 9.0 * math.sin(math.pi * m) * (1 - m * 0.4)
+            ang += signo * pendulo(max(tl - t_mov - 0.65, 0), 5.0, 0.9, 1.1) * (tl > t_mov + 0.65)
+            px = 540 + (868 - 540) * m
+            colgar(f, spr, ojal, (px, piv_y), 300 - 205 * m, ang, escala=1.0 - 0.6 * m)
         elif nombre == "tres":
             self.pantalla_tres(f, tl, dur)
         elif nombre == "cierre":
@@ -478,5 +485,33 @@ class SoloAlgunos:
         self.v = {k: guion.v[k] for k in claves}
 
 
+def render(video, nombre):
+    """Una sola versión, con voz, ya comprimida (≤ 30 MB)."""
+    import subprocess
+    if "--cuadros" in sys.argv:
+        base.ejecutar(video, nombre)
+        return
+    os.makedirs(base.SALIDA, exist_ok=True)
+    b = os.path.join(base.SALIDA, nombre)
+    wav = base.mezclar_audio(video.dur, video.guion, video.musica, video.musica_inicio, video.sfx(), b + "_voz.wav")
+    tmp = b + "_video.mp4"
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
+                          "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
+    for i in range(int(video.dur * FPS)):
+        p.stdin.write(np.ascontiguousarray(video.frame(i / FPS)).tobytes())
+    p.stdin.close()
+    p.wait()
+    log = b + "_pase"
+    comun = ["ffmpeg", "-v", "error", "-y", "-i", tmp, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "libx264",
+             "-preset", "slow", "-b:v", "5400k", "-pix_fmt", "yuv420p", "-passlogfile", log]
+    subprocess.run(comun + ["-pass", "1", "-an", "-f", "mp4", os.devnull], check=True)
+    subprocess.run(comun + ["-pass", "2", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
+                            "-movflags", "+faststart", b + "_9x16.mp4"], check=True)
+    for x in [tmp, wav] + [f for f in os.listdir(base.SALIDA) if f.startswith(nombre + "_pase")]:
+        os.remove(x if os.path.isabs(x) else os.path.join(base.SALIDA, x))
+    print("Listo:", b + "_9x16.mp4")
+
+
 if __name__ == "__main__":
-    base.ejecutar(Video(), "alfa_calidades")
+    render(Video(), "alfa_calidades")
