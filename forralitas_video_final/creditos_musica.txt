@@ -97,3 +97,9 @@ VIDEO "LAVADERO DEL 10 · CINE CON VOZ" (lavado_edit4/final/)
 Música: "Hitman" — Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
 Crédito para el posteo:  Música: "Hitman" Kevin MacLeod (incompetech.com) — CC BY 4.0
+
+VIDEO "¡MUCHAS GRACIAS A NUESTROS CLIENTES!" (forralitas_gracias/final/)
+Música: "Wholesome" — Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License — http://creativecommons.org/licenses/by/4.0/
+Crédito para el posteo:  Música: "Wholesome" Kevin MacLeod (incompetech.com) — CC BY 4.0
+Fuente: Overpass (Google Fonts, SIL Open Font License)
