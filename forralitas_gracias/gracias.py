@@ -1,10 +1,9 @@
 """Video "¡Muchas gracias a nuestros clientes!" — Forrajería Forralitas (vertical 1080x1920).
 
-Diseño nuevo: "carteles de ruta". Como los carteles ALFA / MAÍZ que el local tiene sobre la Ruta 305, el
-agradecimiento aparece en carteles viales verdes (borde blanco reflectivo, letra de ruta) sobre pórticos, con
-una ruta en perspectiva que avanza abajo, el escudo RUTA 305 y el mojón KM 7,5 arriba, y un cartel amarillo
-de prevención "PRODUCTOS DE 1ERA CALIDAD". Las fotos y el video de la entrega van en un panel con borde blanco;
-los fardos de alfa se llevan a un verde natural (verde_fardos.py).
+Diseño nuevo: "carteles de ruta". El agradecimiento aparece en carteles viales verdes (borde blanco
+reflectivo, letra de ruta) sobre pórticos, con una ruta en perspectiva que avanza abajo, el escudo RUTA 305 y el mojón KM 7,5 arriba, y un cartel amarillo
+de prevención "PRODUCTOS DE 1ERA CALIDAD". Sólo se usan las fotos y el video de la alfa (entrega a los caballos),
+en un panel con borde blanco; los fardos se llevan a un verde natural (verde_fardos.py).
 
 python gracias.py --cuadros 1 5 9    → previas/gracias/
 python gracias.py                    → final/gracias_clientes_9x16.mp4 (una sola versión, con voz)
@@ -32,8 +31,6 @@ prog, clamp01, e_out, e_inout, e_back = base.prog, base.clamp01, base.e_out, bas
 MONT, ANTON = base.MONT, base.ANTON
 
 MATERIAL = "/root/.claude/uploads/27a3b752-7d28-5208-b7b7-ec0a8889f8fe"
-F_RUTA = os.path.join(MATERIAL, "bcd99209-image.jpg")        # ruta con los carteles MAÍZ / ALFA
-F_CARTEL = os.path.join(MATERIAL, "26959053-image.jpg")      # cartel ALFA
 F_ENTREGA = os.path.join(MATERIAL, "f8b81c8b-image.jpg")     # descarga de fardos en el corral
 F_PILA = os.path.join(MATERIAL, "83aae224-image.jpg")        # fardos apilados y el caballo palomino
 V_ENTREGA = os.path.join(MATERIAL, "ba0ba56c-251071.mp4")
@@ -52,7 +49,7 @@ GUION = [
     ("gracias", "¡Muchas gracias a todos nuestros clientes!", "_ _ _ _ _ _"),
     ("confiar", "Gracias por confiar en nosotros, y en nuestros productos de primera calidad.",
      " ".join(["_"] * 12)),
-    ("entrega", "Cada entrega, y cada fardo de alfa, es para ustedes.", " ".join(["_"] * 10)),
+    ("elegir", "¡Gracias por elegirnos cada día!", " ".join(["_"] * 5)),
     ("marca", "Forrajería Forralitas, siempre a tu lado.", " ".join(["_"] * 6)),
     ("fin", "Estamos en Ruta trescientos cinco, kilómetro siete y medio, Las Talitas. ¡Te esperamos!",
      " ".join(["_"] * 13)),
@@ -275,7 +272,7 @@ class Video:
     def __init__(self):
         g = self.guion = base.Guion(GUION)
         t = 0.5
-        for k, pausa in (("gracias", 0.55), ("confiar", 0.55), ("entrega", 0.55), ("marca", 0.6), ("fin", 0)):
+        for k, pausa in (("gracias", 0.55), ("confiar", 0.55), ("elegir", 0.55), ("marca", 0.6), ("fin", 0)):
             g[k]["t0"] = t
             t = g.fin(k) + pausa
         self.dur = g.fin("fin") + 3.4
@@ -285,28 +282,29 @@ class Video:
         self.escenas = [   # (inicio, nombre)
             (0.0, "gracias"),
             (c_ini("confiar"), "confiar"),
-            (c_ini("entrega"), "entrega"),
+            (c_ini("elegir"), "elegir"),
             (c_ini("marca"), "marca"),
             (g["fin"]["t0"] - 0.35, "cierre"),
         ]
-        self.t_pila = g.palabra("entrega", 2) - 0.12           # "y cada fardo..." → foto de la pila
         self.t_rombo = g.palabra("confiar", 7) - 0.10          # "productos"
         # medios
         self.img = {
-            "ruta": cargar(F_RUTA), "cartel": cargar(F_CARTEL),
             "entrega": cargar(F_ENTREGA, verde=True), "pila": cargar(F_PILA, verde=True),
         }
         d_conf = self.escenas[2][0] - self.escenas[1][0] + 0.4
-        self.vid = VideoEntrega(0.3, 0.3 + min(d_conf, 12.5))
+        self.vid = VideoEntrega(0.3, 0.3 + min(d_conf, 6.5))
+        d_marca = self.escenas[4][0] - self.escenas[3][0] + 0.4
+        self.vid2 = VideoEntrega(7.6, min(7.6 + d_marca, 13.3))
         self.fondos = {k: fondo_de(v) for k, v in self.img.items()}
         self.fondos["video"] = fondo_de(cargar_arr(self.vid.cuadros[len(self.vid.cuadros) // 2]))
+        self.fondos["video2"] = fondo_de(cargar_arr(self.vid2.cuadros[len(self.vid2.cuadros) // 2]))
         # carteles
         self.carteles = {
             "gracias": cartel_verde([("¡MUCHAS GRACIAS!", NEGRA, 128, 0.40), ("A TODOS NUESTROS CLIENTES", BOLD, 58, 0.73)]),
             "confiar": cartel_verde([("GRACIAS POR", BOLD, 70, 0.27), ("CONFIAR", NEGRA, 150, 0.55),
                                      ("EN NOSOTROS", BOLD, 70, 0.82)]),
-            "entrega": cartel_verde([("CADA ENTREGA", NEGRA, 96, 0.25), ("Y CADA FARDO DE ALFA", NEGRA, 78, 0.52),
-                                     ("ES PARA USTEDES", NEGRA, 96, 0.79)]),
+            "elegir": cartel_verde([("GRACIAS POR", BOLD, 70, 0.27), ("ELEGIRNOS", NEGRA, 150, 0.55),
+                                    ("CADA DÍA", BOLD, 70, 0.82)]),
         }
         logo = fp.logo_circular(230)
         self.carteles["marca"] = cartel_verde(
@@ -318,7 +316,7 @@ class Video:
         self.t_lineas = {
             "gracias": [g.palabra("gracias", 0), g.palabra("gracias", 2)],
             "confiar": [g.palabra("confiar", 0), g.palabra("confiar", 2), g.palabra("confiar", 3)],
-            "entrega": [g.palabra("entrega", 0), g.palabra("entrega", 2), g.palabra("entrega", 7)],
+            "elegir": [g.palabra("elegir", 0), g.palabra("elegir", 2), g.palabra("elegir", 3)],
             "marca": [g["marca"]["t0"]] * 3 + [g.palabra("marca", 2)],
         }
         self.sombra_cartel = sombra(self.carteles["gracias"][0], 16, 0.45)
@@ -344,21 +342,19 @@ class Video:
         """→ (cuadro del panel, fondo) para la escena 'nombre'."""
         tl, dur = t - ini, fin - ini
         if nombre == "gracias":
-            return encuadre(self.img["ruta"], tl, dur, cx=0.42, z=(1.0, 1.10)), self.fondos["ruta"]
+            return encuadre(self.img["entrega"], tl, dur, cx=0.36, z=(1.0, 1.10)), self.fondos["entrega"]
         if nombre == "confiar":
             return encuadre(self.vid(tl), tl, dur, cx=0.45, z=(1.0, 1.04)), self.fondos["video"]
-        if nombre == "entrega":
-            if t < self.t_pila:
-                return encuadre(self.img["entrega"], tl, self.t_pila - ini, cx=0.36, z=(1.0, 1.08)), self.fondos["entrega"]
-            return encuadre(self.img["pila"], t - self.t_pila, fin - self.t_pila, cx=0.62, z=(1.02, 1.10)), self.fondos["pila"]
-        return encuadre(self.img["cartel"], tl, dur, cx=0.56, z=(1.0, 1.10)), self.fondos["cartel"]
+        if nombre == "elegir":
+            return encuadre(self.img["pila"], tl, dur, cx=0.62, z=(1.02, 1.10)), self.fondos["pila"]
+        return encuadre(self.vid2(tl), tl, dur, cx=0.45, z=(1.0, 1.04)), self.fondos["video2"]
 
     # ---------------------------------------------------------- cuadro
     def frame(self, t):
         i, ini, fin = self.escena(t)
         nombre = self.escenas[i][1]
-        # fondo y panel, con barrido entre escenas (y entre las dos fotos de la entrega)
-        cortes = [e[0] for e in self.escenas[1:4]] + [self.t_pila]
+        # fondo y panel, con barrido entre escenas
+        cortes = [e[0] for e in self.escenas[1:4]]
         if nombre == "cierre":
             _, fondo = self.medio("marca", ini, self.escenas[3][0], ini)
             panel = None
@@ -469,7 +465,7 @@ class Video:
         blit(f, self.rotulo, W / 2, y, alpha=clamp01(q * 2))
 
     def sfx(self):
-        s = [(e[0] - 0.1, "whoosh") for e in self.escenas[1:]] + [(self.t_pila - 0.08, "whoosh"), (0.12, "whoosh")]
+        s = [(e[0] - 0.1, "whoosh") for e in self.escenas[1:]] + [(0.12, "whoosh")]
         s += [(self.t_rombo + 0.05, "golpe")]
         for nom, ts in self.t_lineas.items():
             if nom != "marca":
